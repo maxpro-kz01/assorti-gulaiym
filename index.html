@@ -3,9 +3,12 @@
 <title>Ассорти — Гулайым</title>
 <meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ассорти">
 <meta name="description" content="Ассорти, салаты и горячие блюда на заказ для свадеб, юбилеев, корпоративов и ресторанов. Кызылорда, заказ через WhatsApp.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&family=Rubik:wght@500;600;700;800&display=swap">
@@ -307,7 +310,7 @@ a{color:inherit}
 <body>
 <div id="pub">
 <header class="hd"><div class="w">
-  <a class="logo" href="#top" id="logo" aria-label="Ассорти"><img data-i="chef" alt=""><div><b>Ассорти</b><span>Для торжеств</span></div></a>
+  <a class="logo" href="#top" id="logo" aria-label="Ассорти"><img src="logo-mark.png" alt="" style="background:none;border:0;border-radius:0;box-shadow:none;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(166,95,0,.3))"><div><b>Ассорти</b><span>Для торжеств</span></div></a>
   <div class="hd-r"><a class="ibtn" data-wa href="#" target="_blank" rel="noopener" aria-label="Написать в WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.8z"/><path d="M9.2 9.2c.3 2 2.5 4.2 4.6 4.6l1.2-1.1-1.6-1-.8.6c-.8-.3-1.7-1.2-2-2l.6-.8-1-1.6z"/></svg><span>WhatsApp</span></a></div>
 </div></header>
 
@@ -1050,7 +1053,7 @@ function instBar(){
   var b=$('#inst');if(!b)return;
   if(STANDALONE||(LS.get('assorti.inst',0)&&!DIP)){b.innerHTML='';return}
   var tv=PF==='tv';
-  b.innerHTML='<div class="inst"><i>'+(tv?ICTV:ICPH)+'</i><div><b>'+(tv?'Установите экран кухни на телевизор':'Установите меню на телефон')+'</b><small>'+(tv?'Значок среди приложений ТВ, заказы на весь экран.':'Значок на экране: заказ в одно нажатие.')+'</small></div><button class="sm p" data-inst="open">Установить</button>'+(tv?'<button class="sm" data-inst="gotv">Экран кухни</button>':'')+'<button class="ix" data-inst="hide" aria-label="Скрыть">×</button></div>';
+  b.innerHTML='<div class="inst"><i style="padding:0;overflow:hidden">'+(tv?ICTV:'<img src="icon-192.png" alt="" style="width:100%;height:100%;display:block">')+'</i><div><b>'+(tv?'Установите экран кухни на телевизор':'Установите меню на телефон')+'</b><small>'+(tv?'Значок среди приложений ТВ, заказы на весь экран.':'Значок на экране: заказ в одно нажатие.')+'</small></div><button class="sm p" data-inst="open">Установить</button>'+(tv?'<button class="sm" data-inst="gotv">Экран кухни</button>':'')+'<button class="ix" data-inst="hide" aria-label="Скрыть">×</button></div>';
 }
 function doInstall(){
   if(DIP){var d=DIP;DIP=null;try{d.prompt();Promise.resolve(d.userChoice).then(function(c){if(c&&c.outcome==='accepted')LS.set('assorti.inst',1);instBar()},function(){})}catch(x){instSheet(PF)}return}
