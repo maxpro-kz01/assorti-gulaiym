@@ -552,15 +552,18 @@ function normSnap(s){
     var o=Object.assign({},data||{});if(!o.id)o.id=d.id||d._id||d.key;return o;
   }).filter(function(o){return o&&o.id});
 }
+function isNight(){var hr=new Date().getHours();return hr>=23||hr<7}
 function osStart(){
   if(OS.started)return;OS.started=true;
   if(!IN_CLAUDE){
     OS.mode='api';
     var busy=false;
-    var pull=function(){if(busy)return Promise.resolve();busy=true;return api('GET','/orders').then(function(l){if(Array.isArray(l)){OS.list=l;OS.at=Date.now()}OS.loaded=true;OS.err=false;osEmit()},function(){OS.err=true;OS.loaded=true;osEmit()}).then(function(){busy=false})};
+    var pull=function(){if(busy)return Promise.resolve();busy=true;OS.tried=Date.now();return api('GET','/orders').then(function(l){if(Array.isArray(l)){OS.list=l;OS.at=Date.now()}OS.loaded=true;OS.err=false;osEmit()},function(){OS.err=true;OS.loaded=true;osEmit()}).then(function(){busy=false})};
     var loc=LS.get('assorti.orders',[]);
     Promise.all((Array.isArray(loc)?loc:[]).map(function(o){return o&&o.id?api('PUT','/orders/'+o.id,o):null})).then(function(){LS.del('assorti.orders')},function(){}).then(pull);
-    var iv=function(){var hr=new Date().getHours();return hr<7?60000:8000};
+    var iv=function(){return isNight()?15*60000:8000};
+    var poke=function(){if(!document.hidden&&Date.now()-(OS.tried||0)>20000)pull()};
+    document.addEventListener('pointerdown',poke,true);document.addEventListener('keydown',poke,true);
     (function loop(){setTimeout(function(){try{if(!document.hidden)pull()}catch(x){busy=false}loop()},iv())})();
     document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
     window.addEventListener('online',function(){pull()});
@@ -898,6 +901,7 @@ function tvRender(){
   var col=function(st,title){var a=today;return '<section class="tc '+st+'"><h2><span>'+title+'</span><span>'+a.length+'</span></h2><div class="bd">'+(a.length?a.map(function(o){return tvOrder(o)}).join(''):'<div class="em">Пусто</div>')+'</div></section>'};
   var nx=L.filter(function(o){return o.date>t&&(o.status||'new')==='new'}).slice(0,8);
   var h='<div class="tvh"><h1>Заказы на сегодня</h1><span class="dt">'+esc(fmtL(t))+'</span><span class="ck2">'+pad(now.getHours())+':'+pad(now.getMinutes())+'</span><button class="sm x" data-inst="fs">'+(document.fullscreenElement||document.webkitFullscreenElement?'Свернуть':'Во весь экран')+'</button>'+(IN_CLAUDE?'':'<button class="sm" data-pinout>Сменить PIN</button>')+'<button class="sm" data-act="adclose">Выйти</button></div>';
+  if(isNight()&&OS.mode==='api')h+='<div class="note">Ночной режим (23:00–07:00): заказы обновляются раз в 15 минут. Нажмите на экран, чтобы обновить сейчас.</div>';
   if(OS.err)h+='<div class="note">Нет связи с сервером'+(OS.at?' (последнее обновление в '+pad(new Date(OS.at).getHours())+':'+pad(new Date(OS.at).getMinutes())+')':'')+'. Экран обновится сам, как только появится интернет.</div>';
   if(OS.mode==='local')h+='<div class="note">Экран работает без общего входа: показаны только заказы, созданные на этом устройстве.</div>';
   h+='<div class="tvm">'+col('new','Новые')+'<section class="tc next"><h2><span>Ближайшие дни</span></h2><div class="bd">'+(nx.length?nx.map(function(o){return tvOrder(o,true)}).join(''):'<div class="em">Заказов на ближайшие дни нет</div>')+'</div></section></div>';
