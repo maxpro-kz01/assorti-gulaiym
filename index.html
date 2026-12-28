@@ -393,7 +393,26 @@ var $=function(s,r){return (r||document).querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 var API='https://br-broad-thunder-bhv7ishh-assorti.compute.c-10.eu-central-1.aws.neon.tech';
-function api(m,p,b,px,to){var h={'Content-Type':'application/json'},pin=px||LS.get('assorti.pin','')||LS.get('assorti.kpin','');if(pin)h['X-Pin']=pin;var ac=null,tm=0;try{ac=new AbortController();tm=setTimeout(function(){try{ac.abort()}catch(x){}},to||(m==='GET'?15000:30000))}catch(x){ac=null}return fetch(API+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined,cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r},function(e){clearTimeout(tm);throw e}).then(function(r){if(r.status===401){var e=new Error('pin');e.pin=1;throw e}if(r.status===409){var c=new Error('conflict');c.conflict=1;throw c}if(!r.ok)throw new Error('http '+r.status);return r.json()})}
+var DBH='ep-young-union-bhty1suu-pooler.c-10.eu-central-1.aws.neon.tech';
+var DBCS='postgresql://web_api:In7VeY0vrHqnwJj9rSOKhbjkhSMVJjIv@'+DBH+'/neondb?sslmode=require';
+function sqlq(q,params,to){var ac=null,tm=0;try{ac=new AbortController();tm=setTimeout(function(){try{ac.abort()}catch(x){}},to||15000)}catch(x){ac=null}
+  return fetch('https://'+DBH+'/sql',{method:'POST',headers:{'Neon-Connection-String':DBCS,'Neon-Raw-Text-Output':'true'},body:JSON.stringify({query:q,params:params||[]}),cache:'no-store',signal:ac?ac.signal:undefined})
+  .then(function(r){clearTimeout(tm);return r.json().catch(function(){return null}).then(function(j){if(!r.ok)throw new Error('db '+r.status+' '+((j&&j.message)||''));var row=j&&j.rows&&j.rows[0];var v=row?row.r:null;if(v==null)return null;try{return JSON.parse(v)}catch(x){return v}})},function(e){clearTimeout(tm);throw e})}
+function api(m,p,b,px,to){var pin=px||LS.get('assorti.pin','')||LS.get('assorti.kpin','');var q,a,mm;
+  if(m==='GET'&&p==='/state'){q='select api_state()::text r';a=[]}
+  else if(m==='GET'&&p==='/check'){q='select api_check($1)::text r';a=[pin]}
+  else if(m==='GET'&&p==='/check-report'){q='select api_check_report($1)::text r';a=[pin]}
+  else if(m==='GET'&&p==='/orders'){q='select api_orders($1)::text r';a=[pin]}
+  else if(m==='PUT'&&p==='/state'){q='select api_put_state($1,$2::jsonb)::text r';a=[pin,JSON.stringify(b||{})]}
+  else if(m==='POST'&&p==='/request'){q='select api_request($1::jsonb)::text r';a=[JSON.stringify(b||{})]}
+  else if((mm=/^\/orders\/(.+)$/.exec(p))&&m==='PUT'){q='select api_put_order($1,$2,$3::jsonb)::text r';a=[pin,decodeURIComponent(mm[1]),JSON.stringify(b||{})]}
+  else if(mm&&m==='DELETE'){q='select api_del_order($1,$2)::text r';a=[pin,decodeURIComponent(mm[1])]}
+  else return Promise.reject(new Error('unknown '+m+' '+p));
+  return sqlq(q,a,to||(m==='GET'?15000:30000)).then(function(r){if(r&&r.error==='pin'){var e=new Error('pin');e.pin=1;throw e}if(r&&r.error==='conflict'){var c=new Error('conflict');c.conflict=1;throw c}if(r&&r.error){var x=new Error(r.error);x.code=r.error;throw x}return r})}
+var IMGC={},IMGL={},IMGPH='data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+function imgCacheGet(h){try{return caches.open('assorti-img-v1').then(function(c){return c.match(location.origin+'/__img/'+h)}).then(function(r){return r?r.text():null}).catch(function(){return null})}catch(x){return Promise.resolve(null)}}
+function imgCachePut(h,d){try{caches.open('assorti-img-v1').then(function(c){return c.put(location.origin+'/__img/'+h,new Response(d))}).catch(function(){})}catch(x){}}
+function imgLoad(h){if(IMGL[h])return;IMGL[h]=1;imgCacheGet(h).then(function(d){return d||sqlq('select api_img($1) r',[h],30000).then(function(v){if(v&&String(v).indexOf('data:image/')===0){imgCachePut(h,v);return v}return null})}).then(function(d){if(!d){IMGL[h]=0;return}IMGC[h]=d;var ph=IMGPH+'#'+h;[].forEach.call(document.querySelectorAll('img'),function(i){if(i.getAttribute('src')===ph)i.src=d})}).catch(function(){setTimeout(function(){IMGL[h]=0},20000)})}
 var CATN={};DATA.cats.forEach(function(c){CATN[c[0]]=c[1]});
 var pad=function(n){return String(n).padStart(2,'0')};
 var ymd=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -405,7 +424,7 @@ var fmtL=function(s){var p=s.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);return [
 var waUrl=function(num,txt){return 'https://wa.me/'+num+(txt?'?text='+encodeURIComponent(txt):'')};
 
 /* ---------- items ---------- */
-function srcOf(it){var m=it.im;if(m&&m.indexOf('/img/')===0)return API+m;return m||IM[it.id]||('img/'+it.id+'.webp')}
+function srcOf(it){var m=it.im;if(m&&m.indexOf('/img/')===0){var h=m.slice(5);if(IMGC[h])return IMGC[h];imgLoad(h);return IMGPH+'#'+h}return m||IM[it.id]||('img/'+it.id+'.webp')}
 function labelOf(it){return it.t||((CATN[it.cat]||'Блюдо')+' №'+(it.n||''))}
 function mk(items){var m={};items.forEach(function(i){m[i.id]=i});return m}
 var ALL=STATE.items,BYID=mk(ALL);
@@ -484,9 +503,7 @@ var RQ_INF={};
 function rqList(){var q=LS.get('assorti.rq',[]);return Array.isArray(q)?q:[]}
 function rqSend(){if(IN_CLAUDE)return;rqList().forEach(function(x){if(!x||!x.rid||RQ_INF[x.rid])return;RQ_INF[x.rid]=1;
   var to=null;try{var ac=new AbortController();to=setTimeout(function(){try{ac.abort()}catch(e){}},20000)}catch(e){ac=null}
-  fetch(API+'/request',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,cache:'no-store',signal:ac?ac.signal:undefined,body:JSON.stringify(x.b)}).then(function(r){
-    if(r.ok||r.status===400||r.status===413){LS.set('assorti.rq',rqList().filter(function(y){return y.rid!==x.rid}))}
-  }).catch(function(){}).then(function(){clearTimeout(to);delete RQ_INF[x.rid]})})}
+  api('POST','/request',x.b,null,20000).then(function(){LS.set('assorti.rq',rqList().filter(function(y){return y.rid!==x.rid}))},function(e){if(e&&e.code==='bad')LS.set('assorti.rq',rqList().filter(function(y){return y.rid!==x.rid}))}).catch(function(){}).then(function(){clearTimeout(to);delete RQ_INF[x.rid]})})}
 function rqAdd(b){var k=JSON.stringify(b),last=LS.get('assorti.rqlast',null),rid;
   if(last&&last.k===k&&Date.now()-last.t<15*60000)rid=last.rid;else rid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   LS.set('assorti.rqlast',{k:k,rid:rid,t:Date.now()});b.rid=rid;
